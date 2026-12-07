@@ -1,4 +1,4 @@
-The material in this repository is work in progress. Resent advances in AI force me to release this early. I also fear that this material may have illegally been leaked into the training data of frontier LLMs.
+The material in this repository is work in progress. Recent advances in AI force me to release this early. I also fear that this material may have illegally been leaked into the training data of frontier LLMs.
 ## Files
 ### PDF
 - Petri_Quantum full.pdf - A catalog of failed attempts and lessons learned, ending with the introduction of the linear quantum attenuator. May 24, 2024
