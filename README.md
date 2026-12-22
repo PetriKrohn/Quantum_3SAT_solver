@@ -1,20 +1,20 @@
 _The material in this repository is work in progress. Recent advances in AI force me to release this early. I also fear that this material may have illegally been leaked into the training data of frontier LLMs._
 
-## Quantum 3SAT solver
+# Quantum 3SAT solver
 
-This repository introduces the linear quantum attenuator, a three-qubit quantum gate or operation used for solving a Boolean satisfiability problem expressed in 3SAT format.
+This repository introduces the linear quantum attenuator, a probabilistic quantum gate or operation with a very high success rate. The success rate can be further tuned to match any problem size. This three-qubit operation can be used on a quantum computer to effectively solve Boolean satisfiability problems expressed in 3SAT format.
 
-### 3SAT
+## 3SAT
 
-3SAT is a way of expressing a Boolean satisfiability problem in the conjunctive normal form (CNF) as a set of three-variable clauses. Each clause consists of three literals (a variable or its negation) and excludes 1/8 of all valuations. 3SAT is the canonical NP-complete problem. If it could be solved in polynomial time, then the complexity class NP would equal the complexity class P (P=NP) 
+3SAT is a way of expressing a Boolean satisfiability problem in the conjunctive normal form (CNF) as a set of three-variable clauses. Each clause consists of three literals (a variable or its negation) and excludes 1/8 of all valuations. 3SAT is the canonical NP-complete problem. If it could be solved in polynomial time on a classical computer, then the complexity class NP would equal the complexity class P (P=NP) 
 
 Suppose we have a 3SAT problem with _n_ variables and _m_ clauses. A trivial algorithm for a classical computer with unlimited memory is to represent all the possible truth values of the variables as a bit vector of 2^_n_ states. Initialize all the bits as 1. Then go through all the clauses one-by-one and for each clause flip one eighth of the states from one to zero. If after all the clauses are processed, the bit vector still has any bits marked as 1, they are the valuations that satisfy the Boolean satisfiability problem.
 
 An adaptation of this of this approach to a quantum computer is to start with a superposition of all possible valuations or states. Then go through all the clauses one by one and incrementally decrease the amplitude of the excluded states. This approach has been proposed before, but all the proposals depend on some physically impossible irreversible or non-unitary gate with no implementation in a quantum computer.
 
-### Linear quantum attenuator
+## Linear quantum attenuator
 
-Amplitude amplification, as used in Grover’s algorithm, can only amplify states if the number of good states is less than half of all states. It is most effective if one fourth of states is good. To solve 3SAT, one would need to amplify 7/8 of states and attenuate the remaining 1/8. To achieve this, the linear quantum attenuator first inverts the amplitude of all states with a diffuser, then amplifies the bad states in the inverse direction and finally inverts the amplitudes of states again.
+Amplitude amplification, as used in Grover’s algorithm, can only amplify states if the number of good states is less than half of all states. It is most effective if one fourth of states is good. To solve 3SAT, one would need to amplify 7/8 of states and attenuate the remaining 1/8. To achieve this, the linear quantum attenuator first inverts the relative amplitude of all states with a Grover diffuser, then amplifies the bad states in the inverse direction and finally inverts the amplitudes of states again.
 
 For the algorithm to work, all amplitudes must stay positive and real. Running the algorithm for too long or using too strong amplification will cause negative amplitudes to emerge and the system to lose “coherence”. To limit the amount of amplification or attenuation, a number of ancillary qubits are used to balance the operation.
 
@@ -24,9 +24,38 @@ The linear quantum attenuator works on three qubits at a time, but amplifies and
 
 It is not necessary for the algorithm to produce a single solution in a quantum state. All that is needed is for the probability of measuring a valid solution state increases from the initial value. Every invocation of the quantum attenuator can reduce the entropy of the system by up to ~0.15 shannons or 0.1 nats.
 
-### Scalability
+## Scalability
+To solve a 3SAT problem we need to fire the linear quantum attenuator multiple times for each clause in the problem. Preferably, we would work on all clauses in parallel and disturb the quantum state only in small differential steps. The quantum attenuator operator has a small probability of failure. This limits the number of times the attenuator can be fired for any single run of the quantum 3SAT solver. For longer runs, the probability of failure grows exponentially. 
 
-Scalability of the algorithm will be addressed separately.
+### Why we need to reduce the attenuation
+The quantum attenuator with 4 ancilla qubits can be fired about a thousand times before a failure. This is enough for solving problems with under 100 variables. For larger problems we need to decrease the probability of failure by reducing the attenuation. The probability of failure is the smallest when the system state is at its initial state of an equal superposition of all possible states. On small problems, where the computational work is greatest relative to the number of variables, the failure rate increases when the system state diverges from the initial state and quantum states linked by a clause have different amplitudes.
+
+There are two ways of reducing the attenuation,
+1) by adding more ancilla qubits to the linear quantum attenuator, and
+2) by firing an operation only partially by expanding the state space with a state multiplexer and executing the gate only in one of the multiplexed states.
+
+Both methods use sets of reusable ancillary qubits to limit the attenuation. As the ancilla qubits need to be returned to their initial states and measured, both methods have separate but small probabilities of failure. For large problems, both methods must be used at once. There is a complex relationship between the failure probabilities of the two methods.
+
+### The state multiplexer
+The state multiplexer works by setting a set of ancilla qubits to |00...0⟩ and applying a Hadamard gate on each of them to form a superposition of states or subspaces. Then selectively perform the operation on only one of superimposed subspaces. Finally apply the Hadamard gates again to return the ancilla qubits to the  |000⟩ state. To prevent the growth of the state space and to reuse the ancilla qubits, the ancilla qubits need to be measured. If the measurement returns |000⟩, the operation was successful, otherwise it was a failure and the quantum calculation must start from the beginning.
+
+For small disturbances of the amplitude of states, the probability of failure has a quadratic dependency on the change of amplitude. By using more ancilla qbits in the linear quantum attenuator and reducing the attenuation or “disturbance”, we can reduce the failure rate of the state multiplexer. By reducing the attenuation to one half, we can reduce failure rate to one fourth and thus quadruple the number of operations that could be performed in any single run of the algorithm. The total amount of computational work that could be done, as measured in Shannons would be doubled. This analysis however does not take into account the increased probability of the quantum attenuator failing.
+
+Increasing the number of ancilla qubits in the state multiplexer increases the number of times the linear quantum attenuator can be fired, but does not increase the amount of work that can be done. The aggregate failure rate is at its minimum if only one ancilla qubit is used and nearly doubles when a large number of qubits is used.
+
+### Optimizing the number of ancilla qubits
+The linear quantum attenuator with 3 ancilla qubits has a zero or near zero probability of failure in the initial evenly distributed state. It has however an attenuation that is far too great for large problems. Reducing the attenuation with a state multiplexer is likely impractical because of the large disturbance and the resulting high rate of failure. 
+Quantum attenuator configurations with more ancilla qubits are better suited for combining with the quantum state multiplexer.
+
+### Impedance matching — the alpha gate
+
+### Why NP is in BQP?
+
+Suppose we have a workflow that can fire the linear quantum attenuator *n* times in a row with an aggregate probability of failure less than 1/3 and thus reduce the entropy by *e* nats or Shannons. By adding one ancilla qubit to the state multiplexer, we can create a workflow that can fire twice as many times (2*n*) and still reduces the entropy by the same amount (*e*). Suppose our problem now has twice the number of variables than before. As we have produced an equal number of work, the states of individual qubits have moved toward the good value by half as much. As the amplitude change from the original 50/50 distribution is differential, the probability of measuring the good value is near linear to the change in amplitude.
+
+(This analysis is valid for large problems with a large number of ancilla qubits. If we start from a system with only one qubit in the state multiplexer, aggregate probability of failure less than 1/6 to stay within the probability of success of more then 2/3.) 
+
+Measuring individual qubits gives us a Gaussian distribution between correct and incorrect values. Suppose the probability of measuring the correct value is 50% + d and we need to do *m* measurements to guess the correct value with our required confidence. If we now reduce the probability of measuring the correct value to 50% + d/2, we will need 4*m* measurements to reach the same degree if confidence.
 
 ## Files
 ### PDF
@@ -38,3 +67,6 @@ Scalability of the algorithm will be addressed separately.
 - quantum_3sat.m - (16 Feb 2024) Attempt to solve a 3SAT problem by applying amplitude amplification to those states that fulfill a random combination of multiple clauses at once. Good states must be less than half of all states, meaning that at least 7 clauses must be satisfied at once. [(7/8)^7 < 1/2] Testing became difficult because of memory constraints and MATLAB's inefficient use of RAM.
 - inverted_3sat.m - Solves 3SAT problem by attenuating any state that violates a clause. Uses the 3-qubit "linear quantum attenuator" gate. "Inverted" - Use amplitude amplification, but in reverse to attenuate amplitude. 
 - amplitude_damping.m - Produces a graphical presentation of the attenuation of the linear quantum attenuator for different numbers of ancilla qubits
+
+## Artificial Intelligence 
+No part of this repository was produced by AI.
