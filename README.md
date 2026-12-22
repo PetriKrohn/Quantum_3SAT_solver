@@ -58,7 +58,7 @@ The failure rate of the state multiplexer grows quadratically with the disturban
 
 The alpha gate moves amplitude away from the bad state and nearby states and moves it to the opposite states. In this it is somewhat similar to the linear quantum attenuator and to Walters’ hypothetical decimator gate. It operates by simply rotating each of the three qubits around the y-axis by the angle α. To match the expected amplitude of a bad state of around 1/8 to the optimal input amplitude to of the quantum attenuator, one would rotate each qubit away from the bad state. After the quantum attenuator is fired, one would presumably run the alpha gate in the reverse direction to restore the state closer to the original.
 
-This approach is untested in simulations. It is also unknown if the α gate alone could me used to solve 3SAT.
+This approach is untested in simulations. It is also unknown if the α gate alone could be used to solve 3SAT. The alpha gate is not needed for the following conclusion.
 
 ### Why NP is in BQP?
 
