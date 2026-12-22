@@ -22,7 +22,10 @@ After each firing of the attenuator, the ancilla qubits must be returned to thei
 
 The linear quantum attenuator works on three qubits at a time, but amplifies and attenuates *all* states in parallel. This gives the algorithm an exponential speedup over classical computing.
 
-It is not necessary for the algorithm to produce a single solution in a quantum state. All that is needed is for the probability of measuring a valid solution state increases from the initial value. Every invocation of the quantum attenuator can reduce the entropy of the system by up to ~0.15 shannons or 0.1 nats.
+### How to measure the work done?
+It is not necessary for the algorithm to produce a single solution in a quantum state. All that is needed is for the probability of measuring a valid solution state increases from the initial value. 
+
+A system of _n_ qubits in its initial superposition state has _n_ bits or Shannons of entropy. Every invocation of the quantum attenuator can reduce the entropy of the system by up to ~0.15 shannons or 0.1 nats. The computational work done by one run of the algorithm is the change of the entropy of the system. As we shall show later, even a fixed but limited reduction in entropy can solve problems of arbitrary size in polynomial time.
 
 ## Scalability
 To solve a 3SAT problem we need to fire the linear quantum attenuator multiple times for each clause in the problem. Preferably, we would work on all clauses in parallel and disturb the quantum state only in small differential steps. The quantum attenuator operator has a small probability of failure. This limits the number of times the attenuator can be fired for any single run of the quantum 3SAT solver. For longer runs, the probability of failure grows exponentially. 
@@ -44,10 +47,16 @@ For small disturbances of the amplitude of states, the probability of failure ha
 Increasing the number of ancilla qubits in the state multiplexer increases the number of times the linear quantum attenuator can be fired, but does not increase the amount of work that can be done. The aggregate failure rate is at its minimum if only one ancilla qubit is used and nearly doubles when a large number of qubits is used.
 
 ### Optimizing the number of ancilla qubits
-The linear quantum attenuator with 3 ancilla qubits has a zero or near zero probability of failure in the initial evenly distributed state. It has however an attenuation that is far too great for large problems. Reducing the attenuation with a state multiplexer is likely impractical because of the large disturbance and the resulting high rate of failure. 
-Quantum attenuator configurations with more ancilla qubits are better suited for combining with the quantum state multiplexer.
+The linear quantum attenuator with 3 ancilla qubits has a zero or near zero probability of failure in the initial evenly distributed state. It has however an attenuation that is far too great for large problems. Reducing the attenuation with a state multiplexer is likely impractical because of the large disturbance and the resulting high rate of failure of the multiplexer. Quantum attenuator configurations with more ancilla qubits are better suited for combining with the quantum state multiplexer. One needs to balance the failure rate of the quantum attenuator with the failure rate of the multiplexer.
 
 ### Impedance matching — the alpha gate
+When operating on eight states, there is a specific amplitude of the bad state that produces a zero error probability. For 3 ancilla qubits this amplitude value is around one eight of the sum of amplitudes. 1/8 is also the amplitude of an even superposition of states as in the initial state of the system. This “impedance match” would make the 3-qubit attenuator optimal for the task. The attenuation with 3 ancilla qubits is however too large. For large problems, it produces an excessive error rate for the state multiplexer. For small problems with no use of a multiplexer, it quickly produces a large variation in the relative amplitudes that will lead to a failure of the quantum attenuator.
+
+The failure rate of the state multiplexer grows quadratically with the disturbance. For large problems, we need a quantum attenuator with a low attenuation and a larger number of ancilla qubits. For these attenuators, the zero error point decreases along with the attenuation. It may be possible to adjust the relative amplitude of the eight states involved by a reversible alpha gate.
+
+The alpha gate moves amplitude away from the bad state and nearby states and moves it to the opposite states. In this it is somewhat similar to the linear quantum attenuator and to Walters’ hypothetical decimator gate. It operates by simply rotating each of the three qubits around the y-axis by the angle α. To match the expected amplitude of a bad state of around 1/8 to the optimal input amplitude to of the quantum attenuator, one would rotate each qubit away from the bad state. After the quantum attenuator is fired, one would presumably run the alpha gate in the reverse direction to restore the state closer to the original.
+
+This approach is untested in simulations. It is also unknown if the α gate alone could me used to solve 3SAT.
 
 ### Why NP is in BQP?
 
@@ -69,4 +78,4 @@ Measuring individual qubits gives us a Gaussian distribution between correct and
 - amplitude_damping.m - Produces a graphical presentation of the attenuation of the linear quantum attenuator for different numbers of ancilla qubits
 
 ## Artificial Intelligence 
-No part of this repository was produced by AI.
+No part of this repository was produced with the help of AI.
